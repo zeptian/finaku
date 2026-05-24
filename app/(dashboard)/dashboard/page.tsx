@@ -13,6 +13,7 @@ import { BalanceProvider } from '@/components/balance-context'
 import MaskedAmount from '@/components/masked-amount'
 import BalanceToggle from '@/components/balance-toggle'
 import AddTransactionModal from '@/components/transactions/add-transaction-model'
+import MonthlyChart from '@/components/dashboard/monthly-chart'
 
 const formatRupiah = (amount: number) => {
     return new Intl.NumberFormat('id-ID', {
@@ -29,19 +30,22 @@ export default async function DashboardPage() {
     if (!user) redirect('/login')
 
     // Ambil Data dari Supabase (Parallel Requests)
-    const [profileResult, accountsResult, categoriesResult, recentTxResult, monthlyTxResult] = await Promise.all([
+    const [profileResult, accountsResult, categoriesResult, recentTxResult, monthlyTxResult, chartResult] = await Promise.all([
         supabase.from('profiles').select('full_name').eq('id', user.id).single(),
         supabase.from('accounts').select('id, name, type, color, balance').eq('user_id', user.id).order('name'),
         supabase.from('categories').select('id, name, type').eq('user_id', user.id).order('name'),
         supabase.from('transactions').select('id, amount, type, description, transaction_date, accounts(name), categories(name, icon)').eq('user_id', user.id).order('transaction_date', { ascending: false }).limit(5),
-        supabase.from('transactions').select('amount, type').eq('user_id', user.id).gte('transaction_date', new Date(new Date().setDate(1)).toISOString())
+        supabase.from('transactions').select('amount, type').eq('user_id', user.id).gte('transaction_date', new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString()),
+        supabase.rpc('get_monthly_stats', { year_input: new Date().getFullYear() })
     ])
 
+    console.log('chartResult:', chartResult)
     const profile = profileResult.data
     const accounts = accountsResult.data || []
     const categories = categoriesResult.data || []
     const recentTransactions = recentTxResult.data
     const monthlyTransactions = monthlyTxResult.data
+    const monthlyStats = chartResult.data || []
 
     // Kalkulasi Keuangan
     const totalBalance = accounts?.reduce((sum, acc) => sum + Number(acc.balance), 0) || 0
@@ -50,6 +54,13 @@ export default async function DashboardPage() {
         if (tx.type === 'income') incomeThisMonth += Number(tx.amount)
         if (tx.type === 'expense') expenseThisMonth += Number(tx.amount)
     })
+
+    // Map data dari database ke format yang dibutuhkan MonthlyChart
+    const chartData = monthlyStats.map((stat: any) => ({
+        name: stat.month_name,
+        income: Number(stat.income),
+        expense: Number(stat.expense)
+    }))
 
     return (
         <BalanceProvider>
@@ -115,6 +126,11 @@ export default async function DashboardPage() {
                             </p>
                         </div>
                     </div>
+                </div>
+
+                {/* Monthly Statistical Chart */}
+                <div className="w-full">
+                    <MonthlyChart data={chartData} />
                 </div>
 
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
