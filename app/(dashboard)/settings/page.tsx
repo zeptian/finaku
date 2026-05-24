@@ -50,7 +50,7 @@ export default async function SettingsPage() {
             <h2 className="font-bold text-gray-900">Profil Dasar</h2>
           </div>
 
-          <form action={updateProfile} className="space-y-5">
+          <form action={async (formData) => { "use server"; await updateProfile(formData); }} className="space-y-5">
             <div className="flex flex-col items-center pb-4">
               <div className="relative group">
                 <div className="w-24 h-24 rounded-full bg-gray-100 border-4 border-white shadow-md overflow-hidden flex items-center justify-center">
@@ -117,7 +117,7 @@ export default async function SettingsPage() {
             <h2 className="font-bold text-gray-900">Keamanan & Login</h2>
           </div>
 
-          <form action={updateSecurity} className="space-y-6">
+          <form action={async (formData) => { "use server"; await updateSecurity(formData); }} className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <div>
                 <label className="text-xs font-bold text-gray-400 uppercase tracking-wider ml-1">Alamat Email</label>
